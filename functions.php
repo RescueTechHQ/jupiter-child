@@ -10,11 +10,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Enqueue the event announcement styles.
+ * Whether this request is the Local WP preview site.
+ *
+ * @return bool
+ */
+function milo_is_local() {
+	$host = wp_parse_url( home_url(), PHP_URL_HOST );
+	return is_string( $host ) && 'milo-local.local' === $host;
+}
+
+/**
+ * Enqueue the event announcement styles (skipped on local preview).
  *
  * @return void
  */
 function milo_enqueue_event_styles() {
+	if ( milo_is_local() ) {
+		return;
+	}
+
 	$relative = '/components/milo-event.css';
 	$path     = get_stylesheet_directory() . $relative;
 
@@ -30,6 +44,44 @@ function milo_enqueue_event_styles() {
 	);
 }
 add_action( 'wp_enqueue_scripts', 'milo_enqueue_event_styles', 20 );
+
+/**
+ * Mark the local preview site for CSS hooks.
+ *
+ * @param string[] $classes Body classes.
+ * @return string[]
+ */
+function milo_local_body_class( $classes ) {
+	if ( milo_is_local() ) {
+		$classes[] = 'milo-is-local';
+	}
+	return $classes;
+}
+add_filter( 'body_class', 'milo_local_body_class' );
+
+/**
+ * Bust browser cache for the child theme stylesheet.
+ *
+ * Jupiter enqueues style.css without a file-based version, so the query string
+ * stays fixed and local CSS edits look like they never applied.
+ *
+ * @param string $src    Stylesheet URL.
+ * @param string $handle Style handle.
+ * @return string
+ */
+function milo_bust_child_style_cache( $src, $handle ) {
+	if ( 'mk-style' !== $handle ) {
+		return $src;
+	}
+
+	$path = get_stylesheet_directory() . '/style.css';
+	if ( ! file_exists( $path ) ) {
+		return $src;
+	}
+
+	return add_query_arg( 'ver', (string) filemtime( $path ), remove_query_arg( 'ver', $src ) );
+}
+add_filter( 'style_loader_src', 'milo_bust_child_style_cache', 10000, 2 );
 
 /**
  * Register Customizer settings for the homepage hero.
@@ -195,7 +247,7 @@ function milo_banner_customize_register( $wp_customize ) {
 	$wp_customize->add_setting(
 		'milo_banner_announcement',
 		array(
-			'default'           => __( '<b>Open for adoptions, fostering, and volunteering</b> Sunday, Monday, Wednesday, and Thursday, 11am-6pm and Friday and Saturday, 11am-5pm. Closed Tuesdays.', 'mk_framework' ),
+			'default'           => __( '<b>Open for adoptions, fostering, and volunteering</b> Sunday, Monday, Wednesday, and Thursday, 11am-6pm and Friday and Saturday, 11am-5pm. Closed Tuesdays. <b>Volunteers always encouraged! Come meet our fabulous rescued animals!</b>', 'mk_framework' ),
 			'sanitize_callback' => 'wp_kses_post',
 			'transport'         => 'refresh',
 		)
@@ -203,30 +255,187 @@ function milo_banner_customize_register( $wp_customize ) {
 	$wp_customize->add_control(
 		'milo_banner_announcement',
 		array(
-			'label'   => __( 'Announcement', 'mk_framework' ),
+			'label'   => __( 'Banner text', 'mk_framework' ),
 			'section' => 'milo_banner',
 			'type'    => 'textarea',
 		)
 	);
+}
+add_action( 'customize_register', 'milo_banner_customize_register' );
+
+/**
+ * Register Customizer settings for the Giving Tuesday donate banner.
+ *
+ * @param WP_Customize_Manager $wp_customize Customizer instance.
+ * @return void
+ */
+function milo_gt_banner_customize_register( $wp_customize ) {
+	$wp_customize->add_section(
+		'milo_gt_banner',
+		array(
+			'title'       => __( 'Giving Tuesday Banner', 'mk_framework' ),
+			'description' => __( 'Homepage donate banner for Giving Tuesday. Cleared automatically after the end datetime (Pacific).', 'mk_framework' ),
+			'priority'    => 31.5,
+		)
+	);
 
 	$wp_customize->add_setting(
-		'milo_banner_adoption_message',
+		'milo_gt_banner_date',
 		array(
-			'default'           => __( 'Volunteers always encouraged! Come meet our fabulous rescued animals!', 'mk_framework' ),
+			'default'           => __( 'Giving Tuesday, December 1st', 'mk_framework' ),
 			'sanitize_callback' => 'sanitize_text_field',
 			'transport'         => 'refresh',
 		)
 	);
 	$wp_customize->add_control(
-		'milo_banner_adoption_message',
+		'milo_gt_banner_date',
 		array(
-			'label'   => __( 'Adoption message', 'mk_framework' ),
-			'section' => 'milo_banner',
+			'label'   => __( 'Date line', 'mk_framework' ),
+			'section' => 'milo_gt_banner',
 			'type'    => 'text',
 		)
 	);
+
+	$wp_customize->add_setting(
+		'milo_gt_banner_heading',
+		array(
+			'default'           => __( 'Double your donation today!', 'mk_framework' ),
+			'sanitize_callback' => 'sanitize_text_field',
+			'transport'         => 'refresh',
+		)
+	);
+	$wp_customize->add_control(
+		'milo_gt_banner_heading',
+		array(
+			'label'   => __( 'Heading', 'mk_framework' ),
+			'section' => 'milo_gt_banner',
+			'type'    => 'text',
+		)
+	);
+
+	$wp_customize->add_setting(
+		'milo_gt_banner_message',
+		array(
+			'default'           => __( 'Two generous donors are doubling the first $15,000 we receive on Giving Tuesday. Every $1 you donate today could become $2 — helping Milo rescue even more animals.', 'mk_framework' ),
+			'sanitize_callback' => 'sanitize_text_field',
+			'transport'         => 'refresh',
+		)
+	);
+	$wp_customize->add_control(
+		'milo_gt_banner_message',
+		array(
+			'label'   => __( 'Message', 'mk_framework' ),
+			'section' => 'milo_gt_banner',
+			'type'    => 'textarea',
+		)
+	);
+
+	$wp_customize->add_setting(
+		'milo_gt_banner_button_label',
+		array(
+			'default'           => __( 'Donate Now', 'mk_framework' ),
+			'sanitize_callback' => 'sanitize_text_field',
+			'transport'         => 'refresh',
+		)
+	);
+	$wp_customize->add_control(
+		'milo_gt_banner_button_label',
+		array(
+			'label'   => __( 'Button label', 'mk_framework' ),
+			'section' => 'milo_gt_banner',
+			'type'    => 'text',
+		)
+	);
+
+	$wp_customize->add_setting(
+		'milo_gt_banner_button_url',
+		array(
+			'default'           => home_url( '/donate/' ),
+			'sanitize_callback' => 'esc_url_raw',
+			'transport'         => 'refresh',
+		)
+	);
+	$wp_customize->add_control(
+		'milo_gt_banner_button_url',
+		array(
+			'label'   => __( 'Button URL', 'mk_framework' ),
+			'section' => 'milo_gt_banner',
+			'type'    => 'url',
+		)
+	);
+
+	$wp_customize->add_setting(
+		'milo_gt_banner_end',
+		array(
+			'default'           => '2026-12-01 23:59',
+			'sanitize_callback' => 'sanitize_text_field',
+			'transport'         => 'refresh',
+		)
+	);
+	$wp_customize->add_control(
+		'milo_gt_banner_end',
+		array(
+			'label'       => __( 'End datetime (Pacific, Y-m-d H:i)', 'mk_framework' ),
+			'description' => __( 'Banner hides after this time.', 'mk_framework' ),
+			'section'     => 'milo_gt_banner',
+			'type'        => 'text',
+		)
+	);
+
+	$gt_assets = get_stylesheet_directory_uri() . '/assets/giving-tuesday';
+	$gt_photo_defaults = array(
+		1 => array(
+			'url'   => $gt_assets . '/dog.jpg',
+			'alt'   => __( 'A happy black and white dog looking up at the camera.', 'mk_framework' ),
+			'label' => __( 'Photo 1 (dog)', 'mk_framework' ),
+		),
+		2 => array(
+			'url'   => $gt_assets . '/cat.jpg',
+			'alt'   => __( 'A tabby and white kitten sitting on a colorful striped blanket.', 'mk_framework' ),
+			'label' => __( 'Photo 2 (cat)', 'mk_framework' ),
+		),
+	);
+
+	foreach ( $gt_photo_defaults as $i => $defaults ) {
+		$url_id = 'milo_gt_banner_photo_' . $i . '_url';
+		$alt_id = 'milo_gt_banner_photo_' . $i . '_alt';
+
+		$wp_customize->add_setting(
+			$url_id,
+			array(
+				'default'           => $defaults['url'],
+				'sanitize_callback' => 'esc_url_raw',
+				'transport'         => 'refresh',
+			)
+		);
+		$wp_customize->add_control(
+			$url_id,
+			array(
+				'label'   => $defaults['label'] . ' ' . __( 'URL', 'mk_framework' ),
+				'section' => 'milo_gt_banner',
+				'type'    => 'url',
+			)
+		);
+
+		$wp_customize->add_setting(
+			$alt_id,
+			array(
+				'default'           => $defaults['alt'],
+				'sanitize_callback' => 'sanitize_text_field',
+				'transport'         => 'refresh',
+			)
+		);
+		$wp_customize->add_control(
+			$alt_id,
+			array(
+				'label'   => $defaults['label'] . ' ' . __( 'alt text', 'mk_framework' ),
+				'section' => 'milo_gt_banner',
+				'type'    => 'text',
+			)
+		);
+	}
 }
-add_action( 'customize_register', 'milo_banner_customize_register' );
+add_action( 'customize_register', 'milo_gt_banner_customize_register' );
 
 /**
  * Register Customizer settings for homepage events.

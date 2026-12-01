@@ -116,9 +116,9 @@ Domain Path: /languages/
 
 .milo-hero__btn--primary:hover,
 .milo-hero__btn--primary:focus-visible {
-  background-color: #e06a1a;
-  border-color: #e06a1a;
-  color: #1a1a1a;
+  background-color: #0d6703;
+  border-color: #0d6703;
+  color: #ffffff;
 }
 
 .milo-hero__btn--secondary {
@@ -176,25 +176,158 @@ Domain Path: /languages/
 }
 
 .milo-banner {
-  padding: 10px 40px 10px 40px;
-  color: black;
-  font-size: 30px;
+  position: relative;
+  z-index: 1;
+  padding: 10px 40px;
+  color: #1a1a1a;
+  font-size: 22px;
   background-color: #afbc26;
   text-align: center;
   margin-bottom: 0;
-  line-height: 1.3em;
-}
-
-.milo-banner__announcement,
-.milo-banner__adoption-message {
-  margin: 0;
+  line-height: 1.35;
+  box-shadow: 0 4px 12px rgba(26, 26, 26, 0.12);
 }
 
 .milo-banner__announcement {
-  font-size: 30px;
+  margin: 0;
+  font-size: 22px;
 }
 
-.milo-banner__adoption-message {
-  font-weight: bold;
-  font-size: 26px;
+/* Giving Tuesday donate banner — light grey + forest green.
+   Under the hours strip; no bottom shadow onto the photo hero (reads poorly). */
+.milo-gt-banner {
+  padding: 36px 40px 40px;
+  color: #1a1a1a;
+  background-color: #f7f7f7;
+  text-align: center;
+  margin-bottom: 0;
+  line-height: 1.35;
+}
+
+.milo-gt-banner__content {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.milo-gt-banner__date {
+  margin: 0 0 8px;
+  color: #0d6703;
+  font-size: clamp(1.125rem, 2vw, 1.25rem);
+  font-weight: 600;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.milo-gt-banner__heading {
+  margin: 0;
+  color: #0d6703;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.milo-gt-banner__message {
+  margin: 14px 0 0;
+  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.milo-gt-banner__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  margin-top: 24px;
+  padding: 16px 36px;
+  border: 2px solid #0d6703;
+  border-radius: 8px;
+  background-color: #0d6703;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-decoration: none;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.milo-gt-banner__btn-icon {
+  flex-shrink: 0;
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.milo-gt-banner__btn:hover,
+.milo-gt-banner__btn:focus-visible {
+  background-color: #afbc26;
+  border-color: #afbc26;
+  color: #1a1a1a;
+}
+
+.milo-gt-banner__btn:focus {
+  outline: none;
+}
+
+.milo-gt-banner__btn:focus-visible {
+  outline: 3px solid #0d6703;
+  outline-offset: 3px;
+}
+
+.milo-gt-banner__photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 280px));
+  justify-content: center;
+  gap: 16px;
+  max-width: 600px;
+  margin: 28px auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.milo-gt-banner__photo {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  aspect-ratio: 1;
+  background-color: #ffffff;
+}
+
+.milo-gt-banner__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 767px) {
+  .milo-gt-banner {
+    padding: 24px 20px 28px;
+  }
+
+  .milo-gt-banner__btn {
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .milo-gt-banner__photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .milo-gt-banner__btn {
+    transition: none;
+  }
+}
+
+/* Local preview: hide stale WPBakery “Upcoming event” row */
+.milo-is-local .milo-event-banner {
+  display: none !important;
 }
