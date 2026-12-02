@@ -1,0 +1,310 @@
+/**
+ * Site-wide UX / a11y / layout fixes (no brand palette redesign).
+ * Contrast tweaks stay within existing olive / orange / coral hues.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* #19 Home horizontal overflow                                               */
+/* -------------------------------------------------------------------------- */
+
+html {
+  overflow-x: clip;
+}
+
+body.home,
+body.page-id-9625 {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+body.home .theme-page-wrapper,
+body.home .theme-content,
+body.home .wpb_row,
+body.home .vc_row,
+body.home .mk-page-section,
+body.home .mk-main-wrapper {
+  max-width: 100%;
+}
+
+/* -------------------------------------------------------------------------- */
+/* #3 Sticky header offset for Shelterluv embeds                              */
+/* #23 Reserve height to reduce CLS                                           */
+/* #7 Sanctuary empty-state wrapper                                           */
+/* -------------------------------------------------------------------------- */
+
+[id^="shelterluv_wrap_"],
+.milo-shelterluv-slot {
+  display: block;
+  width: 100%;
+  min-height: 480px;
+  scroll-margin-top: calc(var(--milo-sticky-header-offset, 120px) + 12px);
+}
+
+[id^="shelterluv_wrap_"] iframe.shelterluv,
+.milo-shelterluv-slot iframe.shelterluv {
+  display: block;
+  width: 100% !important;
+  min-height: 480px;
+  border: 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* #5 Hide back-to-top FAB while Shelterluv apply/detail hash is active       */
+/* -------------------------------------------------------------------------- */
+
+body.milo-sl-embed-active .mk-go-top,
+body.milo-sl-embed-active a.mk-go-top {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+/* Page-level Apply buttons (not cross-origin iframe) — reuse Donate green. */
+body.postid-13 a.mk-button[href*="shelterluv.com/matchme"],
+body.page-id-13 a.mk-button[href*="shelterluv.com/matchme"],
+body.page-id-15 a.mk-button[href*="shelterluv.com/matchme"],
+body.page-id-19 a.mk-button[href*="shelterluv.com/matchme"] {
+  background-color: #0d6703 !important;
+  border-color: #0d6703 !important;
+  color: #fff !important;
+}
+
+body.page-id-13 a.mk-button[href*="shelterluv.com/matchme"]:hover,
+body.page-id-13 a.mk-button[href*="shelterluv.com/matchme"]:focus-visible,
+body.page-id-15 a.mk-button[href*="shelterluv.com/matchme"]:hover,
+body.page-id-15 a.mk-button[href*="shelterluv.com/matchme"]:focus-visible,
+body.page-id-19 a.mk-button[href*="shelterluv.com/matchme"]:hover,
+body.page-id-19 a.mk-button[href*="shelterluv.com/matchme"]:focus-visible {
+  background-color: #0a5202 !important;
+  border-color: #0a5202 !important;
+  color: #fff !important;
+}
+
+/* -------------------------------------------------------------------------- */
+/* #9 Mobile hamburger as real control surface                                */
+/* -------------------------------------------------------------------------- */
+
+.mk-nav-responsive-link {
+  cursor: pointer;
+}
+
+.mk-nav-responsive-link:focus {
+  outline: none;
+}
+
+.mk-nav-responsive-link:focus-visible {
+  outline: 3px solid var(--milo-focus-outline-color, #0d6703);
+  outline-offset: 3px;
+}
+
+button.mk-nav-responsive-link {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+}
+
+/* Pin Donate near top of the responsive drawer when open. */
+@media (max-width: 960px) {
+  .mk-responsive-nav li.donate_btn {
+    order: -1;
+  }
+
+  .mk-responsive-nav {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mk-responsive-wrap .sub-menu {
+    display: none !important;
+    padding-left: 20px;
+  }
+
+  .mk-responsive-wrap li.milo-mobile-sub-open > .sub-menu {
+    display: block !important;
+  }
+
+  .mk-responsive-nav .milo-mobile-sub-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin-left: 4px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .mk-responsive-nav .milo-mobile-sub-toggle:focus-visible {
+    outline: 2px solid var(--milo-focus-outline-color, #0d6703);
+    outline-offset: 2px;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* #10 Social icon accessible focus                                           */
+/* -------------------------------------------------------------------------- */
+
+.mk-header-social a:focus {
+  outline: none;
+}
+
+.mk-header-social a:focus-visible {
+  outline: 3px solid var(--milo-focus-outline-color, #0d6703);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* #11 Adopt submenu vs hours banner @1024/1100                               */
+/* -------------------------------------------------------------------------- */
+
+@media (min-width: 991px) and (max-width: 1140px) {
+  .main-navigation-ul > li.menu-item-has-children > ul.sub-menu {
+    margin-top: 0;
+    z-index: 40;
+  }
+
+  .header-style-1 .mk-header-nav-container {
+    z-index: 35;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* #21 Search overlay opacity + results chrome                                */
+/* -------------------------------------------------------------------------- */
+
+.mk-fullscreen-search-overlay {
+  background-color: rgba(175, 188, 38, 0.97) !important;
+}
+
+.mk-fullscreen-search-overlay .mk-fullscreen-search-wrapper {
+  background-color: transparent;
+}
+
+/* Hide empty "By  On" author noise on page search results. */
+body.search .the-title + .mk-blog-meta,
+body.search .mk-blog-meta-wrapper,
+body.search .mk-author-name,
+body.search span.mk-posted-by,
+body.search .mk-blog-meta,
+body.search .mk-post-meta,
+body.search .entry-meta,
+body.search .blog-author,
+body.search .mk-blog-author {
+  display: none !important;
+}
+
+body.search .mk-page-title-breadcrumb,
+body.search .mk-breadcrumbs {
+  color: #1a1a1a;
+  opacity: 1;
+}
+
+/* -------------------------------------------------------------------------- */
+/* #25 FAQ accordion keyboard affordance                                      */
+/* -------------------------------------------------------------------------- */
+
+.vc_toggle .vc_toggle_title {
+  cursor: pointer;
+}
+
+.vc_toggle .vc_toggle_title:focus {
+  outline: none;
+}
+
+.vc_toggle .vc_toggle_title:focus-visible {
+  outline: 3px solid var(--milo-focus-outline-color, #0d6703);
+  outline-offset: 2px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* #28 Contrast within existing hues (not a rebrand)                          */
+/* -------------------------------------------------------------------------- */
+
+/* Footer muted text: darken gray on dark footer for ≥4.5:1. */
+#mk-footer,
+.mk-footer,
+.mk-footer-copyright,
+.mk-footer-widget,
+.mk-footer-widget a,
+.mk-footer-widget p,
+.mk-footer-widget li {
+  color: #d4d4d4;
+}
+
+.mk-footer-widget a:hover,
+.mk-footer-widget a:focus-visible {
+  color: #ffffff;
+}
+
+/* Olive Adopt / Donate chip: darken fill so white label clears AA. */
+li.donate_btn > a.menu-item-link {
+  background: #0a5202 !important;
+  color: #ffffff !important;
+}
+
+li.donate_btn > a.menu-item-link:hover,
+li.donate_btn:hover > a.menu-item-link {
+  background: #0d6703 !important;
+  border-color: #0d6703 !important;
+  color: #ffffff !important;
+}
+
+/* Orange CTAs: prefer near-black label (matches hero primary pattern). */
+.mk-button.orange,
+a.orange.mk-button,
+.orange a.mk-button,
+html .mk-button[style*="#f47b2a"],
+.ultb3-btn[style*="f47b2a"],
+a.mk-button--color-orange {
+  color: #1a1a1a !important;
+}
+
+/* Coral / soft orange text on cream: darken one step. */
+.theme-content a[style*="#f47b2a"],
+.orange,
+.orange a {
+  color: #c45a12;
+}
+
+/* Breadcrumbs: inherit readable body text (foster ~1.03). */
+.mk-page-title-breadcrumb,
+.mk-breadcrumbs,
+.mk-breadcrumbs a,
+.mk-breadcrumbs .mk-breadcrumbs-item {
+  color: #333333 !important;
+}
+
+.mk-breadcrumbs a:hover,
+.mk-breadcrumbs a:focus-visible {
+  color: #0a5202 !important;
+}
+
+/* -------------------------------------------------------------------------- */
+/* #30 Minimum tap targets for Shelterluv chrome when host-side               */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 480px) {
+  [id^="shelterluv_wrap_"] {
+    /* Give host chrome room; inner dots remain vendor-controlled. */
+    padding-bottom: 8px;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Contact form submit hit area                                               */
+/* -------------------------------------------------------------------------- */
+
+body.page-id-17 .gform_button,
+body.page-slug-contact-us .gform_button,
+.gform_wrapper .gform_button {
+  min-height: 48px;
+  min-width: 140px;
+  padding: 14px 28px !important;
+}

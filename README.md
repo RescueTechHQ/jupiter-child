@@ -14,6 +14,8 @@ Existing sections under `Appearance → Customize`:
 - Homepage Events
 - Header Layout & Accessibility (mid-width logo height, compact nav padding, keyboard dropdowns, focus outline color, responsive map embeds)
 
+Front-end UX/a11y CSS+JS also ships from `assets/css/milo-ux-fixes.css` and `assets/js/milo-ux-fixes.js` (Shelterluv deep links, mobile menu button, FAQ keyboard, overflow, contrast within existing hues).
+
 ## Local testing
 
 1. Create a site in **[Local](https://localwp.com/)** (Local WP).

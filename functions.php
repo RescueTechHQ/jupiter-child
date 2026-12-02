@@ -247,7 +247,8 @@ function milo_banner_customize_register( $wp_customize ) {
 	$wp_customize->add_setting(
 		'milo_banner_announcement',
 		array(
-			'default'           => __( '<b>Open for adoptions, fostering, and volunteering</b> Sunday, Monday, Wednesday, and Thursday, 11am-6pm and Friday and Saturday, 11am-5pm. Closed Tuesdays. <b>Volunteers always encouraged! Come meet our fabulous rescued animals!</b>', 'mk_framework' ),
+			/* Canonical hours: weekdays (Sun/Mon/Wed/Thu) 11–5; Fri–Sat 11–6. */
+			'default'           => __( '<b>Open for adoptions, fostering, and volunteering</b> Sunday, Monday, Wednesday, and Thursday, 11am-5pm and Friday and Saturday, 11am-6pm. Closed Tuesdays. <b>Volunteers always encouraged! Come meet our fabulous rescued animals!</b>', 'mk_framework' ),
 			'sanitize_callback' => 'wp_kses_post',
 			'transport'         => 'refresh',
 		)
@@ -794,3 +795,171 @@ function milo_enqueue_header_ux_assets() {
 	);
 }
 add_action( 'wp_enqueue_scripts', 'milo_enqueue_header_ux_assets', 30 );
+
+/**
+ * Enqueue site-wide UX / a11y CSS and JS (overflow, Shelterluv, FAQ, nav).
+ *
+ * @return void
+ */
+function milo_enqueue_ux_fix_assets() {
+	$css_relative = '/assets/css/milo-ux-fixes.css';
+	$css_path     = get_stylesheet_directory() . $css_relative;
+	$js_relative  = '/assets/js/milo-ux-fixes.js';
+	$js_path      = get_stylesheet_directory() . $js_relative;
+
+	if ( file_exists( $css_path ) ) {
+		wp_enqueue_style(
+			'milo-ux-fixes',
+			get_stylesheet_directory_uri() . $css_relative,
+			array( 'milo-header-fixes' ),
+			(string) filemtime( $css_path )
+		);
+	}
+
+	if ( file_exists( $js_path ) ) {
+		wp_enqueue_script(
+			'milo-ux-fixes',
+			get_stylesheet_directory_uri() . $js_relative,
+			array(),
+			(string) filemtime( $js_path ),
+			true
+		);
+	}
+}
+add_action( 'wp_enqueue_scripts', 'milo_enqueue_ux_fix_assets', 35 );
+
+/**
+ * Allow pinch-zoom (WCAG 1.4.4). Jupiter ships maximum-scale=1 / user-scalable=0.
+ *
+ * Rewrites the first viewport meta in the full HTML response.
+ *
+ * @return void
+ */
+function milo_buffer_accessible_viewport() {
+	if ( is_admin() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+		return;
+	}
+	ob_start( 'milo_rewrite_viewport_meta' );
+}
+add_action( 'template_redirect', 'milo_buffer_accessible_viewport', 0 );
+
+/**
+ * @param string $html Full response HTML.
+ * @return string
+ */
+function milo_rewrite_viewport_meta( $html ) {
+	if ( ! is_string( $html ) || '' === $html ) {
+		return $html;
+	}
+	$replaced = preg_replace(
+		'/<meta[^>]+name=["\']viewport["\'][^>]*>/i',
+		'<meta name="viewport" content="width=device-width, initial-scale=1" />',
+		$html,
+		1
+	);
+	return is_string( $replaced ) ? $replaced : $html;
+}
+
+/**
+ * Keep Working Copy / API staging slugs out of front-end search.
+ *
+ * @param WP_Query $query Query.
+ * @return void
+ */
+function milo_exclude_staging_from_search( $query ) {
+	if ( is_admin() || ! $query->is_main_query() || ! $query->is_search() ) {
+		return;
+	}
+
+	$slugs = array(
+		'milo-dog-list-api',
+		'milo-cat-list-api',
+		'home-v2',
+		'foster-application',
+	);
+
+	$exclude = get_posts(
+		array(
+			'post_type'              => 'any',
+			'post_status'            => 'any',
+			'name__in'               => $slugs,
+			'fields'                 => 'ids',
+			'posts_per_page'         => count( $slugs ),
+			'no_found_rows'          => true,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+		)
+	);
+
+	if ( empty( $exclude ) ) {
+		return;
+	}
+
+	$existing = $query->get( 'post__not_in' );
+	if ( ! is_array( $existing ) ) {
+		$existing = array();
+	}
+	$query->set( 'post__not_in', array_values( array_unique( array_merge( $existing, $exclude ) ) ) );
+}
+add_action( 'pre_get_posts', 'milo_exclude_staging_from_search' );
+
+/**
+ * Soft safety: if Redirection plugin is inactive, send /careers/ → volunteer.
+ *
+ * @return void
+ */
+function milo_careers_fallback_redirect() {
+	if ( is_admin() || wp_doing_ajax() || wp_doing_cron() ) {
+		return;
+	}
+	if ( ! is_page( 'careers' ) ) {
+		return;
+	}
+	wp_safe_redirect( home_url( '/volunteer-program/' ), 301 );
+	exit;
+}
+add_action( 'template_redirect', 'milo_careers_fallback_redirect', 1 );
+
+/**
+ * Soft safety: empty foster application slug → foster program.
+ *
+ * @return void
+ */
+function milo_foster_application_fallback_redirect() {
+	if ( is_admin() || wp_doing_ajax() || wp_doing_cron() ) {
+		return;
+	}
+	if ( ! is_page( 'foster-application' ) ) {
+		return;
+	}
+	wp_safe_redirect( home_url( '/dog-cat-foster-program/' ), 301 );
+	exit;
+}
+add_action( 'template_redirect', 'milo_foster_application_fallback_redirect', 1 );
+
+/**
+ * Drop jQuery Migrate on the front end when present (legacy noise; #24 light touch).
+ *
+ * @return void
+ */
+function milo_dequeue_jquery_migrate() {
+	if ( is_admin() ) {
+		return;
+	}
+	wp_dequeue_script( 'jquery-migrate' );
+	wp_deregister_script( 'jquery-migrate' );
+}
+add_action( 'wp_enqueue_scripts', 'milo_dequeue_jquery_migrate', 100 );
+
+/**
+ * Keep permalinks trailing-slashed when WordPress asks (internal link hygiene).
+ *
+ * @param string $string      URL path piece.
+ * @param string $type_of_url Type.
+ * @return string
+ */
+function milo_force_user_trailingslashit( $string, $type_of_url ) {
+	unset( $type_of_url );
+	return trailingslashit( $string );
+}
+add_filter( 'user_trailingslashit', 'milo_force_user_trailingslashit', 10, 2 );
