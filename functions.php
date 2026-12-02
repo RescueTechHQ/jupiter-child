@@ -575,3 +575,222 @@ function milo_events_customize_register( $wp_customize ) {
 	}
 }
 add_action( 'customize_register', 'milo_events_customize_register' );
+
+/**
+ * Sanitize a checkbox theme mod to '1' or ''.
+ *
+ * @param mixed $checked Raw value.
+ * @return string
+ */
+function milo_sanitize_checkbox( $checked ) {
+	return ( ! empty( $checked ) && '0' !== $checked && false !== $checked ) ? '1' : '';
+}
+
+/**
+ * Sanitize a mid-width logo max-height in pixels.
+ *
+ * @param mixed $value Raw value.
+ * @return int
+ */
+function milo_sanitize_logo_max_height( $value ) {
+	$value = absint( $value );
+	if ( $value < 48 ) {
+		return 48;
+	}
+	if ( $value > 136 ) {
+		return 136;
+	}
+	return $value;
+}
+
+/**
+ * Sanitize a CSS hex color (with fallback).
+ *
+ * @param string $color Raw color.
+ * @return string
+ */
+function milo_sanitize_hex_color( $color ) {
+	$color = sanitize_hex_color( $color );
+	return $color ? $color : '#0d6703';
+}
+
+/**
+ * Register Customizer settings for header layout and accessibility.
+ *
+ * @param WP_Customize_Manager $wp_customize Customizer instance.
+ * @return void
+ */
+function milo_header_ux_customize_register( $wp_customize ) {
+	$wp_customize->add_section(
+		'milo_header_ux',
+		array(
+			'title'       => __( 'Header Layout & Accessibility', 'mk_framework' ),
+			'description' => __( 'Fixes mid-width Adopt nav overlap, keyboard dropdowns, focus rings, and responsive map embeds. Changes apply site-wide after publish.', 'mk_framework' ),
+			'priority'    => 33,
+		)
+	);
+
+	$wp_customize->add_setting(
+		'milo_mid_logo_max_height',
+		array(
+			'default'           => 80,
+			'sanitize_callback' => 'milo_sanitize_logo_max_height',
+			'transport'         => 'refresh',
+		)
+	);
+	$wp_customize->add_control(
+		'milo_mid_logo_max_height',
+		array(
+			'label'       => __( 'Mid-width logo max height (px)', 'mk_framework' ),
+			'description' => __( 'Applied between about 991px and 1140px so the logo does not cover Adopt. Default 80.', 'mk_framework' ),
+			'section'     => 'milo_header_ux',
+			'type'        => 'number',
+			'input_attrs' => array(
+				'min'  => 48,
+				'max'  => 136,
+				'step' => 1,
+			),
+		)
+	);
+
+	$wp_customize->add_setting(
+		'milo_nav_compact',
+		array(
+			'default'           => '1',
+			'sanitize_callback' => 'milo_sanitize_checkbox',
+			'transport'         => 'refresh',
+		)
+	);
+	$wp_customize->add_control(
+		'milo_nav_compact',
+		array(
+			'label'       => __( 'Compact mid-width nav padding', 'mk_framework' ),
+			'description' => __( 'Slightly tighter top-level link padding at laptop widths to keep Adopt clear of the logo.', 'mk_framework' ),
+			'section'     => 'milo_header_ux',
+			'type'        => 'checkbox',
+		)
+	);
+
+	$wp_customize->add_setting(
+		'milo_keyboard_nav',
+		array(
+			'default'           => '1',
+			'sanitize_callback' => 'milo_sanitize_checkbox',
+			'transport'         => 'refresh',
+		)
+	);
+	$wp_customize->add_control(
+		'milo_keyboard_nav',
+		array(
+			'label'       => __( 'Keyboard-accessible dropdowns', 'mk_framework' ),
+			'description' => __( 'Open Adopt / Sanctuary (and other) submenus with Enter, Space, or Arrow Down; Escape closes.', 'mk_framework' ),
+			'section'     => 'milo_header_ux',
+			'type'        => 'checkbox',
+		)
+	);
+
+	$wp_customize->add_setting(
+		'milo_focus_outline_color',
+		array(
+			'default'           => '#0d6703',
+			'sanitize_callback' => 'milo_sanitize_hex_color',
+			'transport'         => 'refresh',
+		)
+	);
+	$wp_customize->add_control(
+		'milo_focus_outline_color',
+		array(
+			'label'   => __( 'Focus outline color', 'mk_framework' ),
+			'section' => 'milo_header_ux',
+			'type'    => 'text',
+		)
+	);
+
+	$wp_customize->add_setting(
+		'milo_responsive_maps',
+		array(
+			'default'           => '1',
+			'sanitize_callback' => 'milo_sanitize_checkbox',
+			'transport'         => 'refresh',
+		)
+	);
+	$wp_customize->add_control(
+		'milo_responsive_maps',
+		array(
+			'label'       => __( 'Responsive Google Maps embeds', 'mk_framework' ),
+			'description' => __( 'Force map iframes (e.g. Our Sanctuary) to max-width 100% so they do not cause horizontal scroll on tablet/mobile.', 'mk_framework' ),
+			'section'     => 'milo_header_ux',
+			'type'        => 'checkbox',
+		)
+	);
+}
+add_action( 'customize_register', 'milo_header_ux_customize_register' );
+
+/**
+ * Body classes for optional header UX features.
+ *
+ * @param string[] $classes Body classes.
+ * @return string[]
+ */
+function milo_header_ux_body_class( $classes ) {
+	if ( get_theme_mod( 'milo_nav_compact', '1' ) ) {
+		$classes[] = 'milo-nav-compact';
+	}
+	if ( get_theme_mod( 'milo_keyboard_nav', '1' ) ) {
+		$classes[] = 'milo-keyboard-nav';
+	}
+	if ( get_theme_mod( 'milo_responsive_maps', '1' ) ) {
+		$classes[] = 'milo-responsive-maps';
+	}
+	return $classes;
+}
+add_filter( 'body_class', 'milo_header_ux_body_class' );
+
+/**
+ * Enqueue header layout / accessibility CSS and JS.
+ *
+ * @return void
+ */
+function milo_enqueue_header_ux_assets() {
+	$css_relative = '/assets/css/milo-header-fixes.css';
+	$css_path     = get_stylesheet_directory() . $css_relative;
+
+	if ( file_exists( $css_path ) ) {
+		wp_enqueue_style(
+			'milo-header-fixes',
+			get_stylesheet_directory_uri() . $css_relative,
+			array( 'mk-style' ),
+			(string) filemtime( $css_path )
+		);
+
+		$logo_max = milo_sanitize_logo_max_height( get_theme_mod( 'milo_mid_logo_max_height', 80 ) );
+		$focus    = milo_sanitize_hex_color( get_theme_mod( 'milo_focus_outline_color', '#0d6703' ) );
+
+		$inline = sprintf(
+			':root{--milo-mid-logo-max-height:%dpx;--milo-focus-outline-color:%s;}',
+			$logo_max,
+			$focus
+		);
+		wp_add_inline_style( 'milo-header-fixes', $inline );
+	}
+
+	if ( ! get_theme_mod( 'milo_keyboard_nav', '1' ) && ! get_theme_mod( 'milo_responsive_maps', '1' ) ) {
+		return;
+	}
+
+	$js_relative = '/assets/js/milo-header-a11y.js';
+	$js_path     = get_stylesheet_directory() . $js_relative;
+
+	if ( ! file_exists( $js_path ) ) {
+		return;
+	}
+
+	wp_enqueue_script(
+		'milo-header-a11y',
+		get_stylesheet_directory_uri() . $js_relative,
+		array(),
+		(string) filemtime( $js_path ),
+		true
+	);
+}
+add_action( 'wp_enqueue_scripts', 'milo_enqueue_header_ux_assets', 30 );

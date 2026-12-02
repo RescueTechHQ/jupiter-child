@@ -12,6 +12,7 @@ Existing sections under `Appearance → Customize`:
 - Homepage Banner
 - Giving Tuesday Banner
 - Homepage Events
+- Header Layout & Accessibility (mid-width logo height, compact nav padding, keyboard dropdowns, focus outline color, responsive map embeds)
 
 ## Local testing
 
