@@ -308,3 +308,146 @@ body.page-slug-contact-us .gform_button,
   min-width: 140px;
   padding: 14px 28px !important;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Homepage / news masonry cards: equal image + bottom-aligned Read more      */
+/* WPBakery vc_masonry_grid (Milo Foundation Blog). CSS only; no text clip.   */
+/* -------------------------------------------------------------------------- */
+
+/* Replace absolute masonry packing with equal-height CSS grid rows. */
+body.home .vc_masonry_grid .vc_grid.vc_row,
+body.home .vc_masonry_grid .vc_pageable-slide-wrapper,
+body.page-id-9625 .vc_masonry_grid .vc_grid.vc_row,
+body.page-id-9625 .vc_masonry_grid .vc_pageable-slide-wrapper {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px;
+  align-items: stretch;
+  height: auto !important;
+  min-height: 0 !important;
+  margin-right: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+body.home .vc_masonry_grid .vc_grid-container,
+body.page-id-9625 .vc_masonry_grid .vc_grid-container {
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+body.home .vc_masonry_grid .vc_grid-item,
+body.page-id-9625 .vc_masonry_grid .vc_grid-item {
+  position: relative !important;
+  left: auto !important;
+  top: auto !important;
+  width: auto !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  float: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+body.home .vc_masonry_grid .vc_grid-item-mini,
+body.page-id-9625 .vc_masonry_grid .vc_grid-item-mini {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Equal thumbnail plane: fixed 1:1, cover crop (image already bg). */
+body.home .vc_masonry_grid .vc_gitem-animated-block,
+body.page-id-9625 .vc_masonry_grid .vc_gitem-animated-block {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+body.home .vc_masonry_grid .vc_gitem-zone-a,
+body.page-id-9625 .vc_masonry_grid .vc_gitem-zone-a {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 1 / 1;
+  padding: 0 !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  overflow: hidden;
+}
+
+body.home .vc_masonry_grid .vc_gitem-zone-img,
+body.page-id-9625 .vc_masonry_grid .vc_gitem-zone-img {
+  display: none !important;
+}
+
+/* Title + excerpt grow; Read more sits on a shared bottom edge per row. */
+body.home .vc_masonry_grid .vc_gitem-zone-c,
+body.page-id-9625 .vc_masonry_grid .vc_gitem-zone-c {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: auto !important;
+  min-height: 0;
+  overflow: visible !important;
+}
+
+body.home .vc_masonry_grid .vc_gitem-zone-c .vc_gitem-zone-mini,
+body.home .vc_masonry_grid .vc_gitem-zone-c .vc_gitem_row,
+body.home .vc_masonry_grid .vc_gitem-zone-c .vc_gitem-col,
+body.page-id-9625 .vc_masonry_grid .vc_gitem-zone-c .vc_gitem-zone-mini,
+body.page-id-9625 .vc_masonry_grid .vc_gitem-zone-c .vc_gitem_row,
+body.page-id-9625 .vc_masonry_grid .vc_gitem-zone-c .vc_gitem-col {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+
+body.home .vc_masonry_grid .vc_gitem-post-data-source-post_title,
+body.home .vc_masonry_grid .vc_gitem-post-data-source-post_excerpt,
+body.page-id-9625 .vc_masonry_grid .vc_gitem-post-data-source-post_title,
+body.page-id-9625 .vc_masonry_grid .vc_gitem-post-data-source-post_excerpt {
+  overflow: visible !important;
+  max-height: none !important;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+body.home .vc_masonry_grid .vc_gitem-post-data-source-post_excerpt,
+body.page-id-9625 .vc_masonry_grid .vc_gitem-post-data-source-post_excerpt {
+  flex: 1 1 auto;
+}
+
+body.home .vc_masonry_grid .vc_btn3-container,
+body.page-id-9625 .vc_masonry_grid .vc_btn3-container {
+  margin-top: auto !important;
+  margin-bottom: 0 !important;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 991px) {
+  body.home .vc_masonry_grid .vc_grid.vc_row,
+  body.home .vc_masonry_grid .vc_pageable-slide-wrapper,
+  body.page-id-9625 .vc_masonry_grid .vc_grid.vc_row,
+  body.page-id-9625 .vc_masonry_grid .vc_pageable-slide-wrapper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  body.home .vc_masonry_grid .vc_grid.vc_row,
+  body.home .vc_masonry_grid .vc_pageable-slide-wrapper,
+  body.page-id-9625 .vc_masonry_grid .vc_grid.vc_row,
+  body.page-id-9625 .vc_masonry_grid .vc_pageable-slide-wrapper {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
