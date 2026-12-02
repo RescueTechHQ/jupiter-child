@@ -1,0 +1,441 @@
+/**
+ * Milo UX / a11y helpers: Shelterluv embed, mobile nav, FAQ, landmarks.
+ */
+(function () {
+	'use strict';
+
+	function ready(fn) {
+		if (document.readyState === 'loading') {
+			document.addEventListener('DOMContentLoaded', fn);
+		} else {
+			fn();
+		}
+	}
+
+	function headerOffset() {
+		var sticky = document.querySelector('.mk-header.a-sticky, .mk-header');
+		var h = sticky ? sticky.getBoundingClientRect().height : 0;
+		document.documentElement.style.setProperty(
+			'--milo-sticky-header-offset',
+			Math.max(64, Math.round(h)) + 'px'
+		);
+		return h;
+	}
+
+	function isSlHash(hash) {
+		return typeof hash === 'string' && hash.indexOf('sl_embed') !== -1;
+	}
+
+	function findShelterluvContainer() {
+		var parsed = null;
+		var hash = (window.location.hash || '').replace(/^#/, '');
+		if (isSlHash(hash)) {
+			var page = hash.replace(/.*page=(.*?)(?:&.*|$)/, '$1');
+			try {
+				page = decodeURIComponent(page);
+			} catch (e) {
+				/* ignore */
+			}
+			var m = String(page).match(/^(shelterluv_wrap_\d+)/);
+			if (m) {
+				parsed = document.getElementById(m[1]);
+			}
+		}
+		if (parsed) {
+			return parsed;
+		}
+		return document.querySelector('[id^="shelterluv_wrap_"]');
+	}
+
+	function scrollShelterluvIntoView() {
+		var el = findShelterluvContainer();
+		if (!el) {
+			return;
+		}
+		headerOffset();
+		var top =
+			el.getBoundingClientRect().top +
+			window.pageYOffset -
+			headerOffset() -
+			12;
+		window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+	}
+
+	function setSlEmbedBodyClass() {
+		document.body.classList.toggle(
+			'milo-sl-embed-active',
+			isSlHash(window.location.hash || '')
+		);
+	}
+
+	/**
+	 * #1 Prefer replaceState for Shelterluv hash updates so Back is one step.
+	 * Shelterluv assigns location.hash on every iframe navigation.
+	 */
+	function patchShelterluvHashHistory() {
+		var desc = Object.getOwnPropertyDescriptor(window.Location.prototype, 'hash');
+		if (!desc || typeof desc.set !== 'function' || typeof desc.get !== 'function') {
+			return;
+		}
+
+		Object.defineProperty(window.Location.prototype, 'hash', {
+			configurable: true,
+			enumerable: true,
+			get: function () {
+				return desc.get.call(this);
+			},
+			set: function (value) {
+				var next = String(value == null ? '' : value);
+				var withHash = next.charAt(0) === '#' ? next : '#' + next;
+				if (isSlHash(withHash)) {
+					var url = location.pathname + location.search + withHash;
+					var hadEmbed = isSlHash(location.hash || '');
+					if (hadEmbed) {
+						history.replaceState(history.state, document.title, url);
+						setSlEmbedBodyClass();
+						return;
+					}
+				}
+				desc.set.call(this, value);
+				setSlEmbedBodyClass();
+			},
+		});
+	}
+
+	/**
+	 * Override Shelterluv scroll helper to clear sticky header overlap (#3).
+	 */
+	function patchShelterluvScroll() {
+		window.shelterluvScrollToTop = function (containerId) {
+			var container = document.getElementById(containerId);
+			if (!container) {
+				return;
+			}
+			headerOffset();
+			var top =
+				container.getBoundingClientRect().top +
+				window.pageYOffset -
+				headerOffset() -
+				12;
+			window.scrollTo(0, Math.max(0, top));
+		};
+	}
+
+	function enhanceShelterluvIframes() {
+		function titleFor(iframe, container) {
+			if (iframe.getAttribute('title')) {
+				return;
+			}
+			var path = (location.pathname || '').toLowerCase();
+			var label = 'Animals available for adoption';
+			if (path.indexOf('cat') !== -1) {
+				label = 'Cats available for adoption';
+			} else if (path.indexOf('dog') !== -1) {
+				label = 'Dogs available for adoption';
+			} else if (path.indexOf('sanctuary') !== -1) {
+				label = 'Sanctuary animals';
+			} else if (container && container.id) {
+				label = 'Shelterluv animal listing';
+			}
+			iframe.setAttribute('title', label);
+		}
+
+		function scan() {
+			document.querySelectorAll('[id^="shelterluv_wrap_"]').forEach(function (wrap) {
+				wrap.querySelectorAll('iframe').forEach(function (iframe) {
+					titleFor(iframe, wrap);
+					if (!iframe.getAttribute('loading')) {
+						iframe.setAttribute('loading', 'lazy');
+					}
+				});
+			});
+		}
+
+		scan();
+		var obs = new MutationObserver(scan);
+		obs.observe(document.body, { childList: true, subtree: true });
+	}
+
+	/**
+	 * #9 Turn hamburger div into a labelled button; accordion submenus.
+	 */
+	function enhanceMobileNav() {
+		var trigger = document.querySelector('.mk-nav-responsive-link');
+		if (!trigger) {
+			return;
+		}
+
+		if (trigger.tagName !== 'BUTTON') {
+			trigger.setAttribute('role', 'button');
+			trigger.setAttribute('tabindex', '0');
+		}
+		if (!trigger.getAttribute('aria-label')) {
+			trigger.setAttribute('aria-label', 'Menu');
+		}
+		trigger.setAttribute('aria-expanded', 'false');
+		trigger.setAttribute('aria-controls', 'mk-responsive-nav');
+
+		var responsiveNav =
+			document.getElementById('mk-responsive-nav') ||
+			document.querySelector('.mk-responsive-nav');
+		if (responsiveNav && !responsiveNav.id) {
+			responsiveNav.id = 'mk-responsive-nav';
+		}
+
+		function syncExpanded() {
+			var open =
+				document.body.classList.contains('mk-opened-nav') ||
+				document.documentElement.classList.contains('mk-opened-nav') ||
+				(responsiveNav && responsiveNav.offsetParent !== null &&
+					window.getComputedStyle(document.querySelector('.mk-responsive-wrap') || document.body).display !== 'none' &&
+					document.querySelector('.mk-responsive-wrap.is-active, .mk-responsive-wrap[style*="block"]'));
+			/* Jupiter toggles shared classes; also check wrap visibility. */
+			var wrap = document.querySelector('.mk-responsive-wrap');
+			var visible =
+				!!wrap &&
+				window.getComputedStyle(wrap).display !== 'none' &&
+				wrap.offsetHeight > 0;
+			trigger.setAttribute('aria-expanded', visible || open ? 'true' : 'false');
+		}
+
+		trigger.addEventListener('click', function () {
+			window.setTimeout(syncExpanded, 50);
+		});
+		trigger.addEventListener('keydown', function (event) {
+			if (event.key === 'Enter' || event.key === ' ') {
+				event.preventDefault();
+				trigger.click();
+				window.setTimeout(syncExpanded, 50);
+			}
+		});
+
+		/* Accordion: collapse nested menus; toggle via button. */
+		var wrap = document.querySelector('.mk-responsive-wrap');
+		if (wrap) {
+			wrap.querySelectorAll('li.menu-item-has-children').forEach(function (li, index) {
+				var link = li.querySelector(':scope > a');
+				var sub = li.querySelector(':scope > .sub-menu, :scope > ul');
+				if (!link || !sub) {
+					return;
+				}
+				var btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = 'milo-mobile-sub-toggle';
+				btn.setAttribute('aria-expanded', 'false');
+				btn.setAttribute(
+					'aria-label',
+					'Show submenu for ' + (link.textContent || 'section').trim()
+				);
+				btn.innerHTML = '<span aria-hidden="true">▾</span>';
+				link.parentNode.insertBefore(btn, link.nextSibling);
+
+				btn.addEventListener('click', function (event) {
+					event.preventDefault();
+					event.stopPropagation();
+					var open = !li.classList.contains('milo-mobile-sub-open');
+					li.classList.toggle('milo-mobile-sub-open', open);
+					btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+				});
+			});
+		}
+
+		var mo = new MutationObserver(syncExpanded);
+		mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+		if (document.querySelector('.mk-responsive-wrap')) {
+			mo.observe(document.querySelector('.mk-responsive-wrap'), {
+				attributes: true,
+				attributeFilter: ['class', 'style'],
+			});
+		}
+	}
+
+	/** #10 Social aria-labels */
+	function labelSocialIcons() {
+		document.querySelectorAll('.mk-header-social a, .mk-footer-social a').forEach(function (a) {
+			if (a.getAttribute('aria-label')) {
+				return;
+			}
+			var href = (a.getAttribute('href') || '').toLowerCase();
+			var cls = (a.className || '').toLowerCase();
+			if (href.indexOf('facebook') !== -1 || cls.indexOf('facebook') !== -1) {
+				a.setAttribute('aria-label', 'Milo Foundation on Facebook');
+			} else if (href.indexOf('instagram') !== -1 || cls.indexOf('instagram') !== -1) {
+				a.setAttribute('aria-label', 'Milo Foundation on Instagram');
+			} else if (href.indexOf('twitter') !== -1 || href.indexOf('x.com') !== -1) {
+				a.setAttribute('aria-label', 'Milo Foundation on X');
+			} else if (href.indexOf('youtube') !== -1) {
+				a.setAttribute('aria-label', 'Milo Foundation on YouTube');
+			} else {
+				a.setAttribute('aria-label', 'Social media link');
+			}
+		});
+	}
+
+	/** #21 Search field label */
+	function labelSearch() {
+		var input = document.getElementById('mk-fullscreen-search-input');
+		if (input && !input.getAttribute('aria-label')) {
+			input.setAttribute('aria-label', 'Search the Milo Foundation site');
+		}
+		var side = document.getElementById('s');
+		if (side && !side.getAttribute('aria-label') && !document.querySelector('label[for="s"]')) {
+			side.setAttribute('aria-label', 'Search');
+		}
+		var trigger = document.querySelector('.mk-search-trigger');
+		if (trigger && !trigger.getAttribute('aria-label')) {
+			trigger.setAttribute('aria-label', 'Open search');
+		}
+	}
+
+	/** #25 FAQ VC toggles keyboard + ARIA */
+	function enhanceFaqToggles() {
+		document.querySelectorAll('.vc_toggle').forEach(function (toggle, index) {
+			var title = toggle.querySelector('.vc_toggle_title');
+			var content = toggle.querySelector('.vc_toggle_content');
+			if (!title) {
+				return;
+			}
+			var contentId = 'milo-faq-panel-' + index;
+			if (content && !content.id) {
+				content.id = contentId;
+			}
+			title.setAttribute('role', 'button');
+			title.setAttribute('tabindex', '0');
+			title.setAttribute(
+				'aria-expanded',
+				toggle.classList.contains('vc_toggle_active') ? 'true' : 'false'
+			);
+			if (content) {
+				title.setAttribute('aria-controls', content.id);
+			}
+
+			function sync() {
+				title.setAttribute(
+					'aria-expanded',
+					toggle.classList.contains('vc_toggle_active') ? 'true' : 'false'
+				);
+			}
+
+			title.addEventListener('keydown', function (event) {
+				if (event.key === 'Enter' || event.key === ' ') {
+					event.preventDefault();
+					title.click();
+					window.setTimeout(sync, 0);
+				}
+			});
+			title.addEventListener('click', function () {
+				window.setTimeout(sync, 0);
+			});
+		});
+	}
+
+	/** #6 / #35 / #39 Link hygiene */
+	function fixLinks() {
+		document.querySelectorAll('a[target="_blank"]').forEach(function (a) {
+			var rel = (a.getAttribute('rel') || '').toLowerCase();
+			var parts = rel ? rel.split(/\s+/) : [];
+			if (parts.indexOf('noopener') === -1) {
+				parts.push('noopener');
+			}
+			if (parts.indexOf('noreferrer') === -1) {
+				parts.push('noreferrer');
+			}
+			a.setAttribute('rel', parts.join(' ').trim());
+		});
+
+		/* Fix malformed target attribute leftovers if any remain in DOM. */
+		document.querySelectorAll('a[target]').forEach(function (a) {
+			var t = a.getAttribute('target') || '';
+			if (t.indexOf('_blank') !== -1 && t !== '_blank') {
+				a.setAttribute('target', '_blank');
+			}
+		});
+
+		document.querySelectorAll('a[href^="http://"]').forEach(function (a) {
+			var href = a.getAttribute('href') || '';
+			if (/adoptapet\.com/i.test(href) || /milofoundation\.org/i.test(href)) {
+				a.setAttribute('href', href.replace(/^http:\/\//i, 'https://'));
+			}
+		});
+		document.querySelectorAll('img[src^="http://"]').forEach(function (img) {
+			var src = img.getAttribute('src') || '';
+			if (/adoptapet\.com/i.test(src)) {
+				img.setAttribute('src', src.replace(/^http:\/\//i, 'https://'));
+			}
+		});
+	}
+
+	/** #29 Landmark labels for dual navs */
+	function labelNavLandmarks() {
+		var main = document.querySelector('#menu-main-menu');
+		if (main && !main.getAttribute('aria-label')) {
+			var nav = main.closest('nav') || main;
+			if (!nav.getAttribute('aria-label')) {
+				nav.setAttribute('aria-label', 'Primary');
+			}
+		}
+		var resp = document.querySelector('.mk-responsive-nav');
+		if (resp && !resp.getAttribute('aria-label')) {
+			resp.setAttribute('aria-label', 'Mobile');
+		}
+		var footerNav = document.querySelector('.mk-footer-menu, #menu-footer');
+		if (footerNav && !footerNav.getAttribute('aria-label')) {
+			footerNav.setAttribute('aria-label', 'Footer');
+		}
+	}
+
+	/** #30 Linked images without alt — use nearest text when available */
+	function fillLinkedImageAlts() {
+		document.querySelectorAll('a img[alt=""], a img:not([alt])').forEach(function (img) {
+			var a = img.closest('a');
+			if (!a) {
+				return;
+			}
+			var text = (a.getAttribute('title') || a.textContent || '').replace(/\s+/g, ' ').trim();
+			if (text && text.length < 120) {
+				img.setAttribute('alt', text);
+			} else if (!img.getAttribute('alt')) {
+				img.setAttribute('alt', '');
+			}
+		});
+	}
+
+	ready(function () {
+		patchShelterluvHashHistory();
+		patchShelterluvScroll();
+		headerOffset();
+		window.addEventListener('resize', headerOffset);
+
+		enhanceShelterluvIframes();
+		enhanceMobileNav();
+		labelSocialIcons();
+		labelSearch();
+		enhanceFaqToggles();
+		fixLinks();
+		labelNavLandmarks();
+		fillLinkedImageAlts();
+		setSlEmbedBodyClass();
+
+		if (isSlHash(window.location.hash || '')) {
+			window.setTimeout(scrollShelterluvIntoView, 400);
+			window.setTimeout(scrollShelterluvIntoView, 1200);
+		}
+
+		window.addEventListener('hashchange', function () {
+			setSlEmbedBodyClass();
+			if (isSlHash(window.location.hash || '')) {
+				window.setTimeout(scrollShelterluvIntoView, 100);
+			}
+		});
+
+		window.addEventListener('message', function (event) {
+			if (!event.origin || event.origin.indexOf('shelterluv.com') === -1) {
+				return;
+			}
+			if (event.data && (event.data.if_url || event.data.reset_to_top)) {
+				window.setTimeout(scrollShelterluvIntoView, 50);
+				setSlEmbedBodyClass();
+			}
+		});
+	});
+})();
