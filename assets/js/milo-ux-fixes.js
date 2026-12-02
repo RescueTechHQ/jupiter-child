@@ -69,36 +69,102 @@
 	}
 
 	/**
-	 * #1 Prefer replaceState for Shelterluv hash updates so Back is one step.
-	 * Shelterluv assigns location.hash on every iframe navigation.
+	 * Decode Shelterluv if_url the same way shelterluv_embed.js does (Chrome double-decode).
 	 */
-	function patchShelterluvHashHistory() {
-		var desc = Object.getOwnPropertyDescriptor(window.Location.prototype, 'hash');
-		if (!desc || typeof desc.set !== 'function' || typeof desc.get !== 'function') {
+	function decodeShelterluvIfUrl(raw) {
+		var ifUrl = String(raw == null ? '' : raw);
+		ifUrl = ifUrl.replace(/.*if_url=(.*?)(?:&.*|$)/, '$1');
+		try {
+			if (window.chrome) {
+				ifUrl = decodeURIComponent(ifUrl);
+			}
+		} catch (e1) {
+			/* ignore */
+		}
+		try {
+			ifUrl = decodeURIComponent(ifUrl).replace(/#.*$/, '');
+		} catch (e2) {
+			ifUrl = ifUrl.replace(/#.*$/, '');
+		}
+		return ifUrl;
+	}
+
+	function clearShelterluvHash() {
+		if (!isSlHash(window.location.hash || '')) {
+			setSlEmbedBodyClass();
 			return;
 		}
+		history.replaceState(
+			history.state,
+			document.title,
+			window.location.pathname + window.location.search
+		);
+		setSlEmbedBodyClass();
+	}
 
-		Object.defineProperty(window.Location.prototype, 'hash', {
-			configurable: true,
-			enumerable: true,
-			get: function () {
-				return desc.get.call(this);
-			},
-			set: function (value) {
-				var next = String(value == null ? '' : value);
-				var withHash = next.charAt(0) === '#' ? next : '#' + next;
-				if (isSlHash(withHash)) {
-					var url = location.pathname + location.search + withHash;
-					var hadEmbed = isSlHash(location.hash || '');
-					if (hadEmbed) {
-						history.replaceState(history.state, document.title, url);
-						setSlEmbedBodyClass();
+	/**
+	 * #1 Shelterluv Back / re-click sync.
+	 *
+	 * Browser or in-iframe Back can restore the list while leaving
+	 * `#sl_embed&page=…/animal/…` in place. Re-clicking that animal sets the
+	 * same hash, so Shelterluv's hashchange loader never runs and the embed
+	 * goes blank. Force-load when if_url matches the current hash; clear the
+	 * hash when the embed asks for the initial search (in-iframe Back).
+	 *
+	 * Note: patching Location.prototype.hash is a no-op in Chromium (hash is an
+	 * own property on location), so do not rely on replaceState hash wrapping.
+	 */
+	function patchShelterluvHashHistory() {
+		var lastHashChangeAt = 0;
+		window.addEventListener('hashchange', function () {
+			lastHashChangeAt = Date.now();
+		});
+
+		window.addEventListener('message', function (event) {
+			if (!event.origin || event.origin.indexOf('shelterluv.com') === -1) {
+				return;
+			}
+			var data = event.data;
+			if (!data) {
+				return;
+			}
+
+			if (data.if_url) {
+				var want = decodeShelterluvIfUrl(data.if_url);
+				var iframeId = data.iframeId;
+				/*
+				 * Shelterluv's own message handler runs first and assigns
+				 * location.hash. Defer so we only force-load when that assignment
+				 * was a no-op (stale hash after Back) and hashchange did not fire.
+				 */
+				window.setTimeout(function () {
+					if (
+						typeof window.shelterluvParseHash !== 'function' ||
+						typeof window.shelterluvLoadIframe !== 'function'
+					) {
 						return;
 					}
-				}
-				desc.set.call(this, value);
-				setSlEmbedBodyClass();
-			},
+					var parsed = window.shelterluvParseHash();
+					if (
+						!parsed ||
+						iframeId !== parsed.containerId ||
+						parsed.containerId + parsed.url !== want
+					) {
+						return;
+					}
+					if (Date.now() - lastHashChangeAt < 100) {
+						return;
+					}
+					window.shelterluvLoadIframe(parsed.containerId, parsed.url);
+					setSlEmbedBodyClass();
+				}, 0);
+				return;
+			}
+
+			if (data.if_load_initial_search) {
+				/* In-iframe Back reloads the list but leaves a stale animal hash. */
+				clearShelterluvHash();
+			}
 		});
 	}
 
