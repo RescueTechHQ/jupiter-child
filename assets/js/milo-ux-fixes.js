@@ -15,6 +15,14 @@
 	function headerOffset() {
 		var sticky = document.querySelector('.mk-header.a-sticky, .mk-header');
 		var h = sticky ? sticky.getBoundingClientRect().height : 0;
+		/* Logged-in WP admin bar sits above the sticky header and eats clearance. */
+		var admin = document.getElementById('wpadminbar');
+		if (admin) {
+			var adminPos = window.getComputedStyle(admin).position;
+			if (adminPos === 'fixed' || adminPos === 'absolute') {
+				h += admin.getBoundingClientRect().height;
+			}
+		}
 		document.documentElement.style.setProperty(
 			'--milo-sticky-header-offset',
 			Math.max(64, Math.round(h)) + 'px'
@@ -169,6 +177,58 @@
 	}
 
 	/**
+	 * Shelterluv posts if_height:0 while a detail/list document is swapping.
+	 * Applying that collapses the iframe to the CSS min-height blank box, so
+	 * gallery arrows / Back look dead until a later non-zero height arrives
+	 * (and can stick blank if the follow-up never comes). Keep the last good
+	 * height instead.
+	 */
+	function patchShelterluvZeroHeight() {
+		window.addEventListener(
+			'message',
+			function (event) {
+				if (!event.origin || event.origin.indexOf('shelterluv.com') === -1) {
+					return;
+				}
+				var data = event.data;
+				if (!data || data.if_height == null) {
+					return;
+				}
+				var next = Number(data.if_height);
+				if (!isFinite(next) || next > 0) {
+					return;
+				}
+				var iframeId = data.iframeId;
+				if (!iframeId) {
+					return;
+				}
+				var container = document.getElementById(iframeId);
+				if (!container) {
+					return;
+				}
+				var iframe = container.querySelector('iframe.shelterluv, iframe');
+				if (!iframe) {
+					return;
+				}
+				var current = parseInt(iframe.style.height, 10);
+				if (!current || current < 1) {
+					current = Math.round(iframe.getBoundingClientRect().height);
+				}
+				if (current > 0) {
+					/* Re-assert after Shelterluv's own handler writes height 0. */
+					window.setTimeout(function () {
+						var applied = parseInt(iframe.style.height, 10);
+						if (!applied || applied < 1) {
+							iframe.style.height = current + 'px';
+						}
+					}, 0);
+				}
+			},
+			true
+		);
+	}
+
+	/**
 	 * Override Shelterluv scroll helper to clear sticky header overlap (#3).
 	 */
 	function patchShelterluvScroll() {
@@ -210,8 +270,13 @@
 			document.querySelectorAll('[id^="shelterluv_wrap_"]').forEach(function (wrap) {
 				wrap.querySelectorAll('iframe').forEach(function (iframe) {
 					titleFor(iframe, wrap);
-					if (!iframe.getAttribute('loading')) {
-						iframe.setAttribute('loading', 'lazy');
+					/*
+					 * Do not set loading=lazy on Shelterluv iframes: the vendor
+					 * swaps src for list/detail navigation, and lazy can leave a
+					 * blank non-interactive frame after those swaps.
+					 */
+					if (iframe.getAttribute('loading') === 'lazy') {
+						iframe.removeAttribute('loading');
 					}
 				});
 			});
@@ -468,6 +533,7 @@
 
 	ready(function () {
 		patchShelterluvHashHistory();
+		patchShelterluvZeroHeight();
 		patchShelterluvScroll();
 		headerOffset();
 		window.addEventListener('resize', headerOffset);

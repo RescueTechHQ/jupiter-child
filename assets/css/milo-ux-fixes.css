@@ -44,8 +44,10 @@ body.home .mk-main-wrapper {
 .milo-shelterluv-slot iframe.shelterluv {
   display: block;
   width: 100% !important;
+  /* Keep a usable hit area while Shelterluv briefly posts if_height:0. */
   min-height: 480px;
   border: 0;
+  pointer-events: auto;
 }
 
 /* -------------------------------------------------------------------------- */
