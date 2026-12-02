@@ -1,0 +1,108 @@
+/**
+ * Header layout, keyboard focus, and responsive map embeds.
+ *
+ * Tunables come from Appearance → Customize → Header Layout & Accessibility
+ * (CSS custom properties on :root via functions.php).
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Mid-width Adopt nav overlap (≈991–1140px)                                  */
+/* Logo wrapper is position:absolute; width:100% and paints above the nav.    */
+/* -------------------------------------------------------------------------- */
+
+@media (min-width: 991px) {
+  /* Shrink the hit-area to the logo image, not the full grid width. */
+  .mk-header .header-logo {
+    width: auto !important;
+    right: auto;
+    pointer-events: none;
+  }
+
+  .mk-header .header-logo a {
+    pointer-events: auto;
+    /* Below .mk-header-nav-container (z-index:30) so Adopt stays clickable. */
+    z-index: 20;
+  }
+
+  .mk-header .mk-header-nav-container {
+    z-index: 31;
+  }
+
+  /* Invisible sticky duplicate must not intercept clicks while unscrolled. */
+  .header-style-1:not(.a-sticky) .logo-has-sticky .mk-sticky-logo {
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .header-style-1.a-sticky .logo-has-sticky .mk-desktop-logo {
+    pointer-events: none;
+  }
+}
+
+@media (min-width: 991px) and (max-width: 1140px) {
+  /* Opaque white JPG covers Adopt unless the logo is smaller. */
+  .header-style-1 .header-logo a img {
+    max-height: var(--milo-mid-logo-max-height, 80px);
+    width: auto;
+    height: auto;
+  }
+
+  body.milo-nav-compact .main-navigation-ul > li.menu-item > a.menu-item-link {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Keyboard focus indicators                                                  */
+/* -------------------------------------------------------------------------- */
+
+.menu-hover-style-3 .main-navigation-ul > li.menu-item > a.menu-item-link:focus {
+  outline: none;
+}
+
+.menu-hover-style-3 .main-navigation-ul > li.menu-item > a.menu-item-link:focus-visible {
+  border: 2px solid #afbc26;
+  outline: 3px solid var(--milo-focus-outline-color, #0d6703);
+  outline-offset: 2px;
+}
+
+.main-navigation-ul li.menu-item ul.sub-menu li.menu-item a.menu-item-link:focus {
+  outline: none;
+}
+
+.main-navigation-ul li.menu-item ul.sub-menu li.menu-item a.menu-item-link:focus-visible {
+  color: #afbc26 !important;
+  outline: 2px solid var(--milo-focus-outline-color, #0d6703);
+  outline-offset: 2px;
+}
+
+.mk-header .main-nav-side-search .mk-search-trigger:focus-visible,
+.mk-header .mk-nav-responsive-link:focus-visible {
+  outline: 3px solid var(--milo-focus-outline-color, #0d6703);
+  outline-offset: 2px;
+}
+
+/* Open submenu when a child item (or parent) has keyboard focus. */
+.dropdownJavascript li.menu-item-has-children:focus-within > ul.sub-menu,
+.dropdownJavascript li.menu-item-has-children.dropdownOpen > ul.sub-menu,
+.dropdownJavascript li.menu-item-has-children.milo-submenu-open > ul.sub-menu {
+  display: block !important;
+  z-index: 10;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sanctuary / Google Maps embeds                                             */
+/* -------------------------------------------------------------------------- */
+
+body.milo-responsive-maps .wpb_raw_html iframe[src*="google.com/maps"],
+body.milo-responsive-maps .wpb_wrapper > iframe[src*="google.com/maps"],
+body.milo-responsive-maps iframe[src*="maps.google.com"],
+body.milo-responsive-maps iframe[src*="google.com/maps/embed"] {
+  display: block;
+  width: 100% !important;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border: 0;
+}
