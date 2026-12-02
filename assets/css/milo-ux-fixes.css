@@ -312,22 +312,9 @@ body.page-slug-contact-us .gform_button,
 /* -------------------------------------------------------------------------- */
 /* Homepage / news masonry cards: equal image + bottom-aligned Read more      */
 /* WPBakery vc_masonry_grid (Milo Foundation Blog). CSS only; no text clip.   */
+/* Grid only on the slide wrapper — nesting grid on .vc_grid.vc_row too       */
+/* collapses cards into a single narrow column (clearfix + nested tracks).    */
 /* -------------------------------------------------------------------------- */
-
-/* Replace absolute masonry packing with equal-height CSS grid rows. */
-body.home .vc_masonry_grid .vc_grid.vc_row,
-body.home .vc_masonry_grid .vc_pageable-slide-wrapper,
-body.page-id-9625 .vc_masonry_grid .vc_grid.vc_row,
-body.page-id-9625 .vc_masonry_grid .vc_pageable-slide-wrapper {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 30px;
-  align-items: stretch;
-  height: auto !important;
-  min-height: 0 !important;
-  margin-right: 0 !important;
-  margin-bottom: 0 !important;
-}
 
 body.home .vc_masonry_grid .vc_grid-container,
 body.page-id-9625 .vc_masonry_grid .vc_grid-container {
@@ -335,11 +322,47 @@ body.page-id-9625 .vc_masonry_grid .vc_grid-container {
   min-height: 0 !important;
 }
 
+/* Outer WPBakery row stays block so the slide wrapper can be full-width. */
+body.home .vc_masonry_grid .vc_grid.vc_row,
+body.page-id-9625 .vc_masonry_grid .vc_grid.vc_row {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/* Single grid track owner: three equal-height columns. */
+body.home .vc_masonry_grid .vc_pageable-slide-wrapper,
+body.page-id-9625 .vc_masonry_grid .vc_pageable-slide-wrapper {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px;
+  align-items: stretch;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/* Clearfix table pseudos must not consume grid cells. */
+body.home .vc_masonry_grid .vc_pageable-slide-wrapper::before,
+body.home .vc_masonry_grid .vc_pageable-slide-wrapper::after,
+body.page-id-9625 .vc_masonry_grid .vc_pageable-slide-wrapper::before,
+body.page-id-9625 .vc_masonry_grid .vc_pageable-slide-wrapper::after {
+  display: none !important;
+  content: none !important;
+}
+
 body.home .vc_masonry_grid .vc_grid-item,
 body.page-id-9625 .vc_masonry_grid .vc_grid-item {
   position: relative !important;
   left: auto !important;
   top: auto !important;
+  transform: none !important;
   width: auto !important;
   max-width: none !important;
   height: auto !important;
@@ -434,18 +457,14 @@ body.page-id-9625 .vc_masonry_grid .vc_btn3-container {
 }
 
 @media (max-width: 991px) {
-  body.home .vc_masonry_grid .vc_grid.vc_row,
   body.home .vc_masonry_grid .vc_pageable-slide-wrapper,
-  body.page-id-9625 .vc_masonry_grid .vc_grid.vc_row,
   body.page-id-9625 .vc_masonry_grid .vc_pageable-slide-wrapper {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 767px) {
-  body.home .vc_masonry_grid .vc_grid.vc_row,
   body.home .vc_masonry_grid .vc_pageable-slide-wrapper,
-  body.page-id-9625 .vc_masonry_grid .vc_grid.vc_row,
   body.page-id-9625 .vc_masonry_grid .vc_pageable-slide-wrapper {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
