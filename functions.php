@@ -938,18 +938,29 @@ function milo_foster_application_fallback_redirect() {
 add_action( 'template_redirect', 'milo_foster_application_fallback_redirect', 1 );
 
 /**
- * Drop jQuery Migrate on the front end when present (legacy noise; #24 light touch).
+ * Soft-drop jQuery Migrate without deregistering it.
+ *
+ * Full deregister broke WordPress script dependency resolution for anything
+ * that depends on the `jquery` handle (Jupiter core MK bundle, Gravity Forms),
+ * which left mobile nav, search overlay, contact form, and lazy images dead.
+ * Removing migrate from jquery's deps keeps the intended light touch without
+ * orphaning downstream scripts.
  *
  * @return void
  */
-function milo_dequeue_jquery_migrate() {
+function milo_soft_drop_jquery_migrate() {
 	if ( is_admin() ) {
 		return;
 	}
-	wp_dequeue_script( 'jquery-migrate' );
-	wp_deregister_script( 'jquery-migrate' );
+	$scripts = wp_scripts();
+	if ( ! isset( $scripts->registered['jquery'] ) ) {
+		return;
+	}
+	$scripts->registered['jquery']->deps = array_values(
+		array_diff( $scripts->registered['jquery']->deps, array( 'jquery-migrate' ) )
+	);
 }
-add_action( 'wp_enqueue_scripts', 'milo_dequeue_jquery_migrate', 100 );
+add_action( 'wp_enqueue_scripts', 'milo_soft_drop_jquery_migrate', 100 );
 
 /**
  * Keep permalinks trailing-slashed when WordPress asks (internal link hygiene).
